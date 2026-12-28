@@ -1,0 +1,170 @@
+[
+  {
+    "id": "customer-portal",
+    "name": "Customer Portal",
+    "group": "Novo",
+    "type": "Application",
+    "maintenance": "REGIONAL",
+    "sla": "GOLD",
+    "hosted": "Cloud",
+    "tech_stack": "Python",
+    "database": "PostgreSQL",
+    "countries": [
+      "AR",
+      "BR",
+      "MX"
+    ],
+    "description": "Portal de autoatendimento de clientes"
+  },
+  {
+    "id": "api-gateway",
+    "name": "API Gateway",
+    "group": "Novo",
+    "type": "API",
+    "maintenance": "GLOBAL",
+    "sla": "PLATINUM",
+    "hosted": "Cloud",
+    "tech_stack": "Java",
+    "database": "",
+    "countries": [
+      "AR",
+      "BR",
+      "CL",
+      "MX"
+    ],
+    "description": "Ponto único de entrada das APIs"
+  },
+  {
+    "id": "order-service",
+    "name": "Order Service",
+    "group": "Novo",
+    "type": "Service",
+    "maintenance": "REGIONAL",
+    "sla": "GOLD",
+    "hosted": "Cloud",
+    "tech_stack": "Java",
+    "database": "PostgreSQL",
+    "countries": [
+      "AR",
+      "BR",
+      "MX"
+    ],
+    "description": "Processamento de pedidos"
+  },
+  {
+    "id": "notification-service",
+    "name": "Notification Service",
+    "group": "Novo",
+    "type": "Service",
+    "maintenance": "REGIONAL",
+    "sla": "SILVER",
+    "hosted": "Cloud",
+    "tech_stack": "Python",
+    "database": "",
+    "countries": [
+      "AR",
+      "BR",
+      "CL",
+      "MX"
+    ],
+    "description": "Envio de e-mail e SMS"
+  },
+  {
+    "id": "core-erp",
+    "name": "Core ERP",
+    "group": "Legado",
+    "type": "Application",
+    "maintenance": "GLOBAL",
+    "sla": "PLATINUM",
+    "hosted": "Dallas",
+    "tech_stack": "RPG",
+    "database": "DB2",
+    "countries": [
+      "AR",
+      "BR",
+      "CL",
+      "MX"
+    ],
+    "description": "ERP corporativo"
+  },
+  {
+    "id": "billing-system",
+    "name": "Billing System",
+    "group": "Grupo A",
+    "type": "Application",
+    "maintenance": "LOCAL",
+    "sla": "GOLD",
+    "hosted": "Miami",
+    "tech_stack": "C#",
+    "database": "SQL Server",
+    "countries": [
+      "BR"
+    ],
+    "description": "Faturamento e cobrança"
+  },
+  {
+    "id": "tax-engine",
+    "name": "Tax Engine",
+    "group": "Grupo A",
+    "type": "Service",
+    "maintenance": "LOCAL",
+    "sla": "SILVER",
+    "hosted": "On-Premise",
+    "tech_stack": "C#",
+    "database": "SQL Server",
+    "countries": [
+      "BR"
+    ],
+    "description": "Cálculo de impostos"
+  },
+  {
+    "id": "crm",
+    "name": "CRM",
+    "group": "Grupo B",
+    "type": "Application",
+    "maintenance": "REGIONAL",
+    "sla": "SILVER",
+    "hosted": "Miami",
+    "tech_stack": "Java",
+    "database": "Oracle",
+    "countries": [
+      "AR",
+      "CL",
+      "MX"
+    ],
+    "description": "Relacionamento com clientes"
+  },
+  {
+    "id": "data-warehouse",
+    "name": "Data Warehouse",
+    "group": "Grupo B",
+    "type": "Database",
+    "maintenance": "GLOBAL",
+    "sla": "BRONZE",
+    "hosted": "Dallas",
+    "tech_stack": "",
+    "database": "Oracle",
+    "countries": [
+      "AR",
+      "BR",
+      "CL",
+      "MX"
+    ],
+    "description": "Base analítica consolidada"
+  },
+  {
+    "id": "partner-bank",
+    "name": "Partner Bank",
+    "group": "Externo",
+    "type": "External Entity",
+    "maintenance": null,
+    "sla": null,
+    "hosted": "",
+    "tech_stack": "",
+    "database": "",
+    "countries": [
+      "BR"
+    ],
+    "description": "Banco parceiro fictício"
+  }
+]

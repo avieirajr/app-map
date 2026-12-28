@@ -1,0 +1,92 @@
+[
+  {
+    "id": "int-001",
+    "source_app_id": "customer-portal",
+    "target_app_id": "api-gateway",
+    "protocol": "REST",
+    "direction": "bidirectional",
+    "frequency": "real-time",
+    "description": "Consultas e pedidos do cliente"
+  },
+  {
+    "id": "int-002",
+    "source_app_id": "api-gateway",
+    "target_app_id": "order-service",
+    "protocol": "REST",
+    "direction": "bidirectional",
+    "frequency": "real-time",
+    "description": "Criação e consulta de pedidos"
+  },
+  {
+    "id": "int-003",
+    "source_app_id": "api-gateway",
+    "target_app_id": "crm",
+    "protocol": "SOAP",
+    "direction": "unidirectional",
+    "frequency": "real-time",
+    "description": "Dados cadastrais"
+  },
+  {
+    "id": "int-004",
+    "source_app_id": "order-service",
+    "target_app_id": "core-erp",
+    "protocol": "MQ",
+    "direction": "unidirectional",
+    "frequency": "real-time",
+    "description": "Pedidos confirmados"
+  },
+  {
+    "id": "int-005",
+    "source_app_id": "order-service",
+    "target_app_id": "notification-service",
+    "protocol": "MQ",
+    "direction": "unidirectional",
+    "frequency": "real-time",
+    "description": "Eventos de status do pedido"
+  },
+  {
+    "id": "int-006",
+    "source_app_id": "core-erp",
+    "target_app_id": "billing-system",
+    "protocol": "Batch/File",
+    "direction": "unidirectional",
+    "frequency": "daily",
+    "description": "Itens a faturar"
+  },
+  {
+    "id": "int-007",
+    "source_app_id": "billing-system",
+    "target_app_id": "tax-engine",
+    "protocol": "SOAP",
+    "direction": "bidirectional",
+    "frequency": "real-time",
+    "description": "Cálculo de impostos da fatura"
+  },
+  {
+    "id": "int-008",
+    "source_app_id": "billing-system",
+    "target_app_id": "partner-bank",
+    "protocol": "Batch/File",
+    "direction": "bidirectional",
+    "frequency": "daily",
+    "description": "Remessa e retorno de cobrança"
+  },
+  {
+    "id": "int-009",
+    "source_app_id": "core-erp",
+    "target_app_id": "data-warehouse",
+    "protocol": "DB Link",
+    "direction": "unidirectional",
+    "frequency": "daily",
+    "description": "Carga de movimentos"
+  },
+  {
+    "id": "int-010",
+    "source_app_id": "crm",
+    "target_app_id": "data-warehouse",
+    "protocol": "Batch/File",
+    "direction": "unidirectional",
+    "frequency": "monthly",
+    "description": "Snapshot de clientes"
+  }
+]

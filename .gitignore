@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+
+# Ambiente / segredos
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Dados reais: só os exemplos fictícios são versionados
+data/*
+!data/sample_*.json
+*.xls*
+*.doc*
+
+# IDE / SO
+.idea/
+.vscode/
+.DS_Store

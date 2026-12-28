@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "app-map"
+version = "0.1.0"
+description = "Enterprise application map: JSON catalog of applications and interfaces with architecture graphs"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "graphviz>=0.20",
+    "pydantic>=2.7",
+    "pyvis>=0.3.2",
+    "streamlit>=1.56",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/app_map"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

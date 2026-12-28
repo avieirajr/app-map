@@ -1,0 +1,3 @@
+# O app não tem login: não expor na rede por padrão.
+[server]
+address = "localhost"
