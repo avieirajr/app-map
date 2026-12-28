@@ -11,7 +11,7 @@ Mapa de arquitetura corporativa: cadastre aplicações e suas interfaces em arqu
 Requer Python 3.11+.
 
 ```bash
-git clone <url-do-repositorio> app-map
+git clone https://github.com/avieirajr/app-map.git app-map
 cd app-map
 python -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
@@ -81,7 +81,7 @@ Enterprise architecture map: register applications and their interfaces in valid
 Requires Python 3.11+.
 
 ```bash
-git clone <repository-url> app-map
+git clone https://github.com/avieirajr/app-map.git app-map
 cd app-map
 python -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
