@@ -3,15 +3,13 @@
 import os
 from collections.abc import Iterable
 from pathlib import Path
-from subprocess import CalledProcessError
 from typing import get_args
 
-import graphviz
 import streamlit as st
 from pydantic import ValidationError
 
 from app_map import storage
-from app_map.graph import group_colors, to_graphviz, to_html
+from app_map.graph import group_colors, to_html
 from app_map.models import SLA, Application, Catalog, Direction, Frequency, Interface, Maintenance, slugify
 
 DATA_DIR = Path(os.environ.get("APP_MAP_DATA", "data"))
@@ -50,11 +48,6 @@ def choice(label: str, values: Iterable[str], current: str | None, key: str, **k
     return st.selectbox(label, values, index=values.index(current) if current in values else None, key=key, **kwargs)
 
 
-@st.cache_data(max_entries=20, show_spinner=False)
-def render(source: str, fmt: str) -> bytes:
-    return graphviz.Source(source).pipe(format=fmt)
-
-
 def sidebar_filters(catalog: Catalog) -> Catalog:
     apps = catalog.applications
     with st.sidebar:
@@ -71,22 +64,9 @@ def map_tab(view: Catalog, colors: dict[str, str]) -> None:
     if not view.applications:
         st.info("Nenhuma aplicação corresponde aos filtros.")
         return
-    dot = to_graphviz(view, colors)
     html = to_html(view, colors)
-    if st.radio("Visualização", ["Interativa", "Estática"], horizontal=True) == "Interativa":
-        st.iframe(html, height=720)
-    else:
-        st.graphviz_chart(dot, width="stretch")
-
-    columns = st.columns(3)
-    columns[0].download_button("Exportar HTML", html, "app-map.html", "text/html")
-    try:
-        for column, fmt, mime in ((columns[1], "svg", "image/svg+xml"), (columns[2], "png", "image/png")):
-            column.download_button(f"Exportar {fmt.upper()}", render(dot.source, fmt), f"app-map.{fmt}", mime)
-    except graphviz.ExecutableNotFound:
-        columns[1].warning("Instale o Graphviz (`dot`) para exportar SVG e PNG.")
-    except CalledProcessError as error:
-        columns[2].warning(f"O Graphviz falhou ao gerar a imagem: {error.stderr.decode(errors='replace')}")
+    st.iframe(html, height=720)
+    st.download_button("Exportar HTML", html, "app-map.html", "text/html")
 
 
 def applications_tab(catalog: Catalog, view: Catalog) -> None:

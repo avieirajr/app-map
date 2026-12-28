@@ -1,8 +1,4 @@
-from subprocess import CalledProcessError
-
-import graphviz
 import pytest
-import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from app_map import storage
@@ -78,17 +74,3 @@ def test_corrupted_data_shows_error(ui, tmp_path):
     (tmp_path / "applications.json").write_text("{oops", encoding="utf-8")
     ui.run()
     assert not ui.exception and "Não foi possível ler" in ui.error[0].value
-
-
-@pytest.mark.parametrize(
-    "error", [graphviz.ExecutableNotFound(["dot"]), CalledProcessError(1, "dot", stderr=b"sem plugin")]
-)
-def test_graphviz_failure_does_not_break_the_page(ui, monkeypatch, error):
-    def fail(*args, **kwargs):
-        raise error
-
-    monkeypatch.setattr(graphviz.Source, "pipe", fail)
-    st.cache_data.clear()
-    ui.run()
-    assert not ui.exception and "Graphviz" in ui.warning[0].value
-    assert field(ui.button, "Salvar aplicação")

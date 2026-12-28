@@ -18,15 +18,7 @@ source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 ```
 
-Para exportar **SVG/PNG**, instale também o Graphviz (o programa `dot`, que não vem com o pacote Python):
-
-| Sistema | Comando |
-|---|---|
-| Debian/Ubuntu | `sudo apt install graphviz` |
-| macOS | `brew install graphviz` |
-| Windows | `winget install graphviz` |
-
-Sem ele, o cadastro, a visualização na tela e a exportação em HTML continuam funcionando.
+Não é preciso instalar mais nada: o mapa roda no navegador, inclusive sem internet.
 
 ### Uso
 
@@ -34,7 +26,7 @@ Sem ele, o cadastro, a visualização na tela e a exportação em HTML continuam
 streamlit run src/app_map/app.py
 ```
 
-- **Mapa**: grafo interativo ou estático, com exportação em HTML, SVG e PNG.
+- **Mapa**: arraste os cartões, use a roda do mouse para zoom e passe o mouse para ver os metadados e destacar as conexões. Exporta em SVG, PNG e HTML interativo.
 - **Aplicações** e **Interfaces**: cadastro, edição e exclusão.
 - Os filtros da barra lateral valem para as três abas. Uma interface só aparece se as duas aplicações passarem no filtro.
 
@@ -88,15 +80,7 @@ source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 ```
 
-To export **SVG/PNG**, also install Graphviz (the `dot` program, which is not bundled with the Python package):
-
-| System | Command |
-|---|---|
-| Debian/Ubuntu | `sudo apt install graphviz` |
-| macOS | `brew install graphviz` |
-| Windows | `winget install graphviz` |
-
-Without it, data entry, on-screen graphs and HTML export still work.
+Nothing else to install: the map runs in the browser, even offline.
 
 ### Usage
 
@@ -104,7 +88,7 @@ Without it, data entry, on-screen graphs and HTML export still work.
 streamlit run src/app_map/app.py
 ```
 
-- **Mapa** (map): interactive or static graph, exportable as HTML, SVG and PNG.
+- **Mapa** (map): drag cards, zoom with the mouse wheel, hover to see metadata and highlight connections. Exports to SVG, PNG and interactive HTML.
 - **Aplicações** (applications) and **Interfaces**: create, edit and delete.
 - Sidebar filters apply to all three tabs. An interface is shown only when both of its applications match.
 
@@ -144,4 +128,4 @@ pytest
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Inclui / bundles [dagre](https://github.com/dagrejs/dagre) (MIT).

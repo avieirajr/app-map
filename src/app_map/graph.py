@@ -1,32 +1,18 @@
-"""Geração dos grafos: estático (Graphviz) e interativo (pyvis)."""
+"""Gera o mapa interativo como um HTML autônomo (sem internet nem programas externos)."""
 
-import re
-
-import graphviz
-from pyvis.network import Network
+import json
+from pathlib import Path
 
 from .models import Application, Catalog, Interface
 
-PALETTE = ("#BBDEFB", "#FFE0B2", "#C8E6C9", "#E1BEE7", "#FFF9C4", "#FFCDD2", "#B2DFDB", "#D7CCC8")
+STATIC = Path(__file__).parent / "static"
+PALETTE = ("#2563EB", "#EA580C", "#16A34A", "#9333EA", "#A16207", "#DC2626", "#0D9488", "#57534E")
 
 
 def group_colors(catalog: Catalog) -> dict[str, str]:
     """Calcule sobre o catálogo completo para a cor do grupo não mudar ao filtrar."""
     groups = sorted({app.group for app in catalog.applications})
     return {group: PALETTE[i % len(PALETTE)] for i, group in enumerate(groups)}
-
-
-def _record_label(app: Application) -> str:
-    """Mesmo layout da planilha original: manutenção/SLA | nome, países, stack | hospedagem/tipo."""
-
-    def esc(text: str | None) -> str:
-        return re.sub(r"([\\{}|<>])", r"\\\1", text or "-")
-
-    return (
-        f"{{{esc(app.maintenance)}|{esc(app.sla)}}}"
-        f"|{{{esc(app.name)}|{esc(' '.join(app.countries))}|{{{esc(app.tech_stack)}|{esc(app.database)}}}}}"
-        f"|{{{esc(app.hosted)}|{esc(app.type)}}}"
-    )
 
 
 def _app_tooltip(app: Application) -> str:
@@ -48,50 +34,42 @@ def _interface_tooltip(itf: Interface) -> str:
     return "\n".join(filter(None, (itf.protocol, itf.frequency, itf.description)))
 
 
-def to_graphviz(catalog: Catalog, colors: dict[str, str]) -> graphviz.Digraph:
-    dot = graphviz.Digraph("app_map", graph_attr={"rankdir": "LR", "fontname": "Helvetica"})
-    dot.attr("node", shape="record", style="filled", fontname="Helvetica", fontsize="10")
-    dot.attr("edge", fontname="Helvetica", fontsize="9")
-    for i, group in enumerate(sorted({app.group for app in catalog.applications})):
-        with dot.subgraph(name=f"cluster_{i}") as cluster:
-            cluster.attr(label=graphviz.escape(group), style="dashed", color="gray50")
-            for app in catalog.applications:
-                if app.group == group:
-                    cluster.node(
-                        app.id,
-                        _record_label(app),
-                        fillcolor=colors[group],
-                        tooltip=graphviz.escape(_app_tooltip(app)),
-                    )
-    for itf in catalog.interfaces:
-        dot.edge(
-            itf.source_app_id,
-            itf.target_app_id,
-            label=graphviz.escape(itf.protocol),
-            dir="both" if itf.direction == "bidirectional" else "forward",
-            tooltip=graphviz.escape(_interface_tooltip(itf)),
-        )
-    return dot
+def _join(*values: str | None) -> str:
+    return " · ".join(filter(None, values))
 
 
 def to_html(catalog: Catalog, colors: dict[str, str]) -> str:
-    net = Network(height="700px", width="100%", directed=True, cdn_resources="in_line")
-    for app in catalog.applications:
-        net.add_node(
-            app.id,
-            label=f"{app.name}\n({app.group})",
-            title=_app_tooltip(app),
-            color=colors[app.group],
-            shape="box",
-        )
-    for itf in catalog.interfaces:
-        net.add_edge(
-            itf.source_app_id,
-            itf.target_app_id,
-            label=itf.protocol,
-            title=_interface_tooltip(itf),
-            color="#616161",
-            arrows="to, from" if itf.direction == "bidirectional" else "to",
-        )
-    net.repulsion(node_distance=200, spring_length=200)
-    return net.generate_html()
+    data = {
+        "nodes": [
+            {
+                "id": app.id,
+                "name": app.name,
+                "group": app.group,
+                "color": colors[app.group],
+                "sla": app.sla or "",
+                "lines": [
+                    _join(app.type, app.hosted),
+                    _join(app.tech_stack, app.database),
+                    _join(app.maintenance, " ".join(app.countries)),
+                ],
+                "tooltip": _app_tooltip(app),
+            }
+            for app in catalog.applications
+        ],
+        "edges": [
+            {
+                "id": itf.id,
+                "source": itf.source_app_id,
+                "target": itf.target_app_id,
+                "protocol": itf.protocol,
+                "bidirectional": itf.direction == "bidirectional",
+                "tooltip": _interface_tooltip(itf),
+            }
+            for itf in catalog.interfaces
+        ],
+    }
+    # "<" escapado impede que um texto cadastrado feche a tag <script>.
+    payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    template = (STATIC / "graph.html").read_text(encoding="utf-8")
+    dagre = (STATIC / "dagre.min.js").read_text(encoding="utf-8")
+    return template.replace("__DAGRE__", dagre).replace("__DATA__", payload)

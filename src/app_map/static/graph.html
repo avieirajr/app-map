@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>app-map</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f8fafc; }
+  #map { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
+  #toolbar { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; }
+  #toolbar button { font: 600 13px system-ui, sans-serif; padding: 7px 11px; border: 1px solid #cbd5e1;
+    border-radius: 8px; background: #fff; color: #0f172a; cursor: pointer; }
+  #toolbar button:hover { background: #f1f5f9; }
+  #tooltip { position: fixed; display: none; max-width: 320px; padding: 10px 12px; border-radius: 8px;
+    background: #0f172a; color: #fff; font-size: 12px; line-height: 1.5; white-space: pre-line; pointer-events: none; }
+</style>
+</head>
+<body>
+<svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mapa de aplicações e interfaces">
+  <style>
+    text { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; font-size: 11px; fill: #475569; user-select: none; }
+    .group rect { fill-opacity: .07; stroke-opacity: .45; }
+    .group text { font-size: 13px; font-weight: 700; }
+    .node { cursor: move; }
+    .card { fill: #fff; stroke: #cbd5e1; }
+    .name { font-size: 13px; font-weight: 700; fill: #0f172a; }
+    .sla { font-size: 9px; font-weight: 700; text-anchor: end; }
+    .edge path { fill: none; stroke: #64748b; stroke-width: 1.5; }
+    .edge .hit { stroke: transparent; stroke-width: 14; }
+    .edge text { text-anchor: middle; font-weight: 600; paint-order: stroke; stroke: #f8fafc; stroke-width: 4px; }
+    .node, .edge { transition: opacity .15s; }
+    .focus .node:not(.on), .focus .edge:not(.on) { opacity: .15; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#64748b"/>
+    </marker>
+  </defs>
+</svg>
+<div id="toolbar">
+  <button id="out" aria-label="Diminuir zoom">−</button>
+  <button id="in" aria-label="Aumentar zoom">+</button>
+  <button id="fit">Ajustar</button>
+  <button id="svg">SVG</button>
+  <button id="png">PNG</button>
+</div>
+<div id="tooltip" role="tooltip"></div>
+<script>__DAGRE__</script>
+<script>
+const { nodes, edges } = __DATA__;
+const W = 230, H = 92;
+const map = document.getElementById("map"), tooltip = document.getElementById("tooltip");
+const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+function el(parent, tag, attrs = {}, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return parent.appendChild(node);
+}
+const clip = (text, max) => text.length > max ? text.slice(0, max - 1) + "…" : text;
+
+// --- Layout ---
+const layout = new dagre.graphlib.Graph({ compound: true, multigraph: true });
+layout.setGraph({ rankdir: "LR", nodesep: 28, ranksep: 70 });
+const groups = [...new Set(nodes.map(n => n.group))].map(name => ({ name, members: nodes.filter(n => n.group === name) }));
+groups.forEach((g, i) => {
+  layout.setNode("group " + i, {});
+  g.members.forEach(n => { layout.setNode(n.id, { width: W, height: H }); layout.setParent(n.id, "group " + i); });
+  // Aplicações sem interface formariam uma coluna única enorme; arestas invisíveis as organizam em linhas.
+  const alone = g.members.filter(n => !edges.some(e => e.source === n.id || e.target === n.id));
+  const perRow = Math.ceil(Math.sqrt(alone.length));
+  alone.forEach((n, k) => { if ((k + 1) % perRow && alone[k + 1]) layout.setEdge(n.id, alone[k + 1].id, {}, "row"); });
+});
+edges.forEach(e => layout.setEdge(e.source, e.target, { width: e.protocol.length * 7, height: 16, labelpos: "c" }, e.id));
+dagre.layout(layout);
+nodes.forEach(n => { const p = layout.node(n.id); n.x = p.x; n.y = p.y; n.dx = n.dy = 0; });
+edges.forEach(e => { const p = layout.edge(e.source, e.target, e.id); e.lx = p.x; e.ly = p.y; e.points = route(e, p.points); });
+// Cada linha tem seu próprio ponto na lateral do cartão, para a seta de uma não parecer ser de outra.
+nodes.forEach(n => [-1, 1].forEach(side => {
+  const ends = edges.filter(e => e.source !== e.target).flatMap(e => [[e.points[0], e.points[1]], [e.points.at(-1), e.points.at(-2)]])
+    .filter(([end]) => end.x === n.x + side * W / 2 && end.y === n.y);
+  ends.sort((p, q) => p[1].y - q[1].y).forEach(([end], i) => { end.y = n.y - H / 2 + H * (i + 1) / (ends.length + 1); });
+}));
+
+// Linhas usam as laterais dos cartões e cruzam cada coluna na horizontal, para não passar por trás de outro cartão.
+function route(e, points) {
+  const a = byId[e.source], b = byId[e.target];
+  if (a === b) {
+    const bottom = a.y + H / 2;
+    e.lx = a.x; e.ly = bottom + 26;
+    return [[-30, 0], [-30, 34], [30, 34], [30, 0]].map(([dx, dy]) => ({ x: a.x + dx, y: bottom + dy }));
+  }
+  const half = Math.sign(b.x - a.x) * W / 2;
+  const inner = points.slice(1, -1).flatMap(p => nodes.some(n => Math.abs(n.x - p.x) < 1)
+    ? [{ x: p.x - half, y: p.y }, { x: p.x + half, y: p.y }] : [p]);
+  return [{ x: a.x + half, y: a.y }, ...inner, { x: b.x - half, y: b.y }];
+}
+
+// --- Desenho ---
+const groupLayer = el(map, "g"), edgeLayer = el(map, "g"), nodeLayer = el(map, "g");
+groups.forEach(g => {
+  const color = g.members[0].color;
+  g.el = el(groupLayer, "g", { class: "group" });
+  g.rect = el(g.el, "rect", { rx: 14, fill: color, stroke: color });
+  g.text = el(g.el, "text", { style: "fill:" + color }, g.name);
+});
+edges.forEach(e => {
+  e.el = el(edgeLayer, "g", { class: "edge" });
+  e.path = el(e.el, "path", { "marker-end": "url(#arrow)", ...(e.bidirectional && { "marker-start": "url(#arrow)" }) });
+  e.hit = el(e.el, "path", { class: "hit" });
+  e.text = el(e.el, "text", {}, e.protocol);
+  hover(e.el, e.tooltip, [e], [byId[e.source], byId[e.target]]);
+});
+nodes.forEach(n => {
+  n.el = el(nodeLayer, "g", { class: "node" });
+  el(n.el, "rect", { class: "card", width: W, height: H, rx: 10 });
+  el(n.el, "rect", { x: 7, y: 12, width: 4, height: H - 24, rx: 2, fill: n.color });
+  el(n.el, "text", { class: "name", x: 20, y: 24 }, clip(n.name, 22));
+  el(n.el, "text", { class: "sla", x: W - 10, y: 23 }, n.sla);
+  n.lines.forEach((line, i) => el(n.el, "text", { x: 20, y: 43 + i * 17 }, clip(line, 34)));
+  const linked = edges.filter(e => e.source === n.id || e.target === n.id);
+  hover(n.el, n.tooltip, linked, [n, ...linked.flatMap(e => [byId[e.source], byId[e.target]])]);
+  n.el.addEventListener("pointerdown", ev => { ev.stopPropagation(); drag(ev, n.el, (dx, dy) => { n.dx += dx; n.dy += dy; draw(); }); });
+});
+
+function draw() {
+  nodes.forEach(n => n.el.setAttribute("transform", `translate(${n.x + n.dx - W / 2} ${n.y + n.dy - H / 2})`));
+  groups.forEach(g => {
+    const xs = g.members.map(n => n.x + n.dx), ys = g.members.map(n => n.y + n.dy);
+    const x = Math.min(...xs) - W / 2 - 14, y = Math.min(...ys) - H / 2 - 30;
+    for (const [k, v] of Object.entries({ x, y, width: Math.max(...xs) + W / 2 + 14 - x, height: Math.max(...ys) + H / 2 + 14 - y })) g.rect.setAttribute(k, v);
+    g.text.setAttribute("x", x + 14); g.text.setAttribute("y", y + 20);
+  });
+  edges.forEach(e => {
+    // Ao arrastar um cartão, a linha se deforma aos poucos entre o deslocamento da origem e o do destino.
+    const a = byId[e.source], b = byId[e.target];
+    const shift = (p, t) => ({ x: p.x + a.dx * (1 - t) + b.dx * t, y: p.y + a.dy * (1 - t) + b.dy * t });
+    const p = e.points.map((q, i) => shift(q, i / (e.points.length - 1)));
+    let d = `M${p[0].x} ${p[0].y}`;
+    if (a === b) d += "C" + p.slice(1).map(q => `${q.x} ${q.y}`).join(" ");
+    else for (let i = 1; i < p.length; i++) {
+      const middle = (p[i - 1].x + p[i].x) / 2;
+      d += `C${middle} ${p[i - 1].y} ${middle} ${p[i].y} ${p[i].x} ${p[i].y}`;
+    }
+    e.path.setAttribute("d", d); e.hit.setAttribute("d", d);
+    const label = shift({ x: e.lx, y: e.ly }, .5);
+    e.text.setAttribute("x", label.x); e.text.setAttribute("y", label.y + 4);
+  });
+}
+
+// --- Interação ---
+let dragging = false;
+function hover(target, text, onEdges, onNodes) {
+  target.addEventListener("pointerenter", () => {
+    if (dragging) return;
+    map.classList.add("focus");
+    [...onEdges, ...onNodes].forEach(item => item.el.classList.add("on"));
+    tooltip.textContent = text; tooltip.style.display = "block";
+  });
+  target.addEventListener("pointermove", ev => {
+    tooltip.style.left = Math.max(0, Math.min(ev.clientX + 14, innerWidth - tooltip.offsetWidth - 8)) + "px";
+    tooltip.style.top = Math.max(0, Math.min(ev.clientY + 14, innerHeight - tooltip.offsetHeight - 8)) + "px";
+  });
+  target.addEventListener("pointerleave", clearFocus);
+}
+function clearFocus() {
+  map.classList.remove("focus");
+  map.querySelectorAll(".on").forEach(item => item.classList.remove("on"));
+  tooltip.style.display = "none";
+}
+function drag(start, target, move) {
+  if (start.button) return;
+  dragging = true; clearFocus(); target.setPointerCapture(start.pointerId);
+  let { clientX, clientY } = start;
+  const onMove = ev => {
+    const scale = map.getScreenCTM().a;
+    move((ev.clientX - clientX) / scale, (ev.clientY - clientY) / scale);
+    ({ clientX, clientY } = ev);
+  };
+  target.addEventListener("pointermove", onMove);
+  target.addEventListener("lostpointercapture", () => { dragging = false; target.removeEventListener("pointermove", onMove); }, { once: true });
+}
+
+let view;
+const setView = v => { view = v; map.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`); };
+function bounds() {
+  const b = [groupLayer, edgeLayer].map(layer => layer.getBBox()).filter(r => r.width);
+  const x = Math.min(...b.map(r => r.x)) - 24, y = Math.min(...b.map(r => r.y)) - 24;
+  return { x, y, w: Math.max(...b.map(r => r.x + r.width)) + 24 - x, h: Math.max(...b.map(r => r.y + r.height)) + 24 - y };
+}
+function zoom(factor, clientX = innerWidth / 2, clientY = innerHeight / 2) {
+  const p = new DOMPoint(clientX, clientY).matrixTransform(map.getScreenCTM().inverse());
+  setView({ x: p.x - (p.x - view.x) * factor, y: p.y - (p.y - view.y) * factor, w: view.w * factor, h: view.h * factor });
+}
+map.addEventListener("wheel", ev => { ev.preventDefault(); zoom(Math.exp(ev.deltaY * .0012), ev.clientX, ev.clientY); }, { passive: false });
+map.addEventListener("pointerdown", ev => drag(ev, map, (dx, dy) => setView({ ...view, x: view.x - dx, y: view.y - dy })));
+
+// --- Exportação ---
+function exportSvg() {
+  const b = bounds(), copy = map.cloneNode(true);
+  copy.removeAttribute("id"); copy.removeAttribute("class");
+  copy.setAttribute("viewBox", `${b.x} ${b.y} ${b.w} ${b.h}`);
+  copy.setAttribute("width", b.w); copy.setAttribute("height", b.h);
+  const background = el(copy, "rect", { x: b.x, y: b.y, width: b.w, height: b.h, fill: "#f8fafc" });
+  copy.insertBefore(background, copy.firstChild);
+  return { url: URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], { type: "image/svg+xml" })), ...b };
+}
+function download(url, name) {
+  const a = document.createElement("a");
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+const on = (id, action) => document.getElementById(id).addEventListener("click", action);
+on("in", () => zoom(.8));
+on("out", () => zoom(1.25));
+on("fit", () => setView(bounds()));
+on("svg", () => download(exportSvg().url, "app-map.svg"));
+on("png", () => {
+  const { url, w, h } = exportSvg(), image = new Image();
+  image.onload = () => {
+    // Navegadores limitam o canvas a cerca de 16 mil pixels por lado.
+    const scale = Math.min(2, 16000 / Math.max(w, h)), canvas = document.createElement("canvas");
+    canvas.width = w * scale; canvas.height = h * scale;
+    canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(blob => blob ? download(URL.createObjectURL(blob), "app-map.png") : alert("Mapa grande demais para PNG. Use SVG."));
+  };
+  image.src = url;
+});
+
+draw();
+setView(bounds());
+</script>
+</body>
+</html>
