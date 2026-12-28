@@ -1,0 +1,74 @@
+name: Instaladores
+
+# Uma tag v* gera, testa e publica os instaladores em Releases. Execução manual só gera os arquivos.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Ubuntu mais antigo disponível: o binário exige a glibc do sistema em que foi gerado, ou mais nova.
+        os: [windows-latest, macos-latest, macos-15-intel, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev,build]" playwright
+      - run: pytest -q
+      - if: runner.os == 'Windows'
+        run: choco install innosetup --no-progress -y
+      - run: python packaging/build.py
+
+      - name: Instalar e testar (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist/installers/*.exe).FullName
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER" -Wait -PassThru
+          if ($p.ExitCode) { exit $p.ExitCode }
+          python packaging/smoke.py "$env:LOCALAPPDATA\Programs\app-map\app-map.exe"
+      - name: Instalar e testar (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach dist/installers/*.dmg -mountpoint /tmp/app-map-dmg
+          cp -R /tmp/app-map-dmg/app-map.app /Applications/
+          python packaging/smoke.py /Applications/app-map.app/Contents/MacOS/app-map
+      - name: Instalar e testar (Linux)
+        if: runner.os == 'Linux'
+        env:
+          BROWSER: "true"
+        run: |
+          sudo apt-get install -y ./dist/installers/*.deb
+          python packaging/smoke.py app-map
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: dist/installers/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: installers
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" installers/* --title "app-map $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

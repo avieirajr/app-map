@@ -1,7 +1,9 @@
 """Interface web: streamlit run src/app_map/app.py"""
 
 import os
+import threading
 from collections.abc import Iterable
+from functools import partial
 from pathlib import Path
 from typing import get_args
 
@@ -48,6 +50,25 @@ def choice(label: str, values: Iterable[str], current: str | None, key: str, **k
     return st.selectbox(label, values, index=values.index(current) if current in values else None, key=key, **kwargs)
 
 
+def table(items: list, select_key: str) -> None:
+    """Tabela em que clicar numa linha abre o item no formulário de edição logo abaixo."""
+    key = f"{select_key}_table_{st.session_state.get('version', 0)}"
+
+    def open_row(ids: list[str]) -> None:
+        cells = st.session_state[key].selection.cells
+        if cells:
+            st.session_state[select_key] = ids[cells[0][0]]
+
+    st.caption("Clique em uma linha para editar ou excluir.")
+    st.dataframe(
+        [item.model_dump() for item in items],
+        hide_index=True,
+        key=key,
+        on_select=partial(open_row, [item.id for item in items]),
+        selection_mode="single-cell",
+    )
+
+
 def sidebar_filters(catalog: Catalog) -> Catalog:
     apps = catalog.applications
     with st.sidebar:
@@ -58,6 +79,16 @@ def sidebar_filters(catalog: Catalog) -> Catalog:
             hosted=st.multiselect("Hospedagem", options(a.hosted for a in apps), format_func=blank, key="f_hosted"),
             groups=st.multiselect("Grupo", options(a.group for a in apps), key="f_group"),
         )
+
+
+def quit_button() -> None:
+    """No app instalado não há terminal para encerrar com Ctrl+C."""
+    st.sidebar.divider()
+    st.sidebar.caption(f"Dados em `{DATA_DIR}`")
+    if st.sidebar.button("Encerrar app-map"):
+        st.sidebar.success("Encerrado. Você já pode fechar esta aba.")
+        threading.Timer(1, os._exit, (0,)).start()
+        st.stop()
 
 
 def map_tab(view: Catalog, colors: dict[str, str]) -> None:
@@ -71,7 +102,7 @@ def map_tab(view: Catalog, colors: dict[str, str]) -> None:
 
 def applications_tab(catalog: Catalog, view: Catalog) -> None:
     apps = catalog.applications
-    st.dataframe([a.model_dump() for a in view.applications], hide_index=True)
+    table(view.applications, "app_select")
     by_id = {a.id: a for a in view.applications}
     selected = st.selectbox(
         "Aplicação",
@@ -82,6 +113,7 @@ def applications_tab(catalog: Catalog, view: Catalog) -> None:
     app = by_id.get(selected)
     key = f"app_{selected}_{st.session_state.get('version', 0)}_"
 
+    st.subheader(f"Editar: {app.name}" if app else "Nova aplicação")
     with st.form(key + "form"):
         left, right = st.columns(2)
         with left:
@@ -110,7 +142,7 @@ def applications_tab(catalog: Catalog, view: Catalog) -> None:
                 key=key + "countries",
             )
             description = st.text_area("Descrição", app.description if app else "", key=key + "description")
-        submitted = st.form_submit_button("Salvar aplicação", type="primary", key=key + "save")
+        submitted = st.form_submit_button("Salvar alterações" if app else "Cadastrar aplicação", type="primary", key=key + "save")
 
     if submitted:
         try:
@@ -144,7 +176,7 @@ def interfaces_tab(catalog: Catalog, view: Catalog) -> None:
     if not names:
         st.info("Cadastre uma aplicação primeiro.")
         return
-    st.dataframe([i.model_dump() for i in view.interfaces], hide_index=True)
+    table(view.interfaces, "itf_select")
     by_id = {i.id: i for i in view.interfaces}
 
     def describe(id_: str) -> str:
@@ -157,6 +189,7 @@ def interfaces_tab(catalog: Catalog, view: Catalog) -> None:
     itf = by_id.get(selected)
     key = f"itf_{selected}_{st.session_state.get('version', 0)}_"
 
+    st.subheader(f"Editar: {describe(itf.id)}" if itf else "Nova interface")
     with st.form(key + "form"):
         left, right = st.columns(2)
         with left:
@@ -179,7 +212,7 @@ def interfaces_tab(catalog: Catalog, view: Catalog) -> None:
             )
             frequency = choice("Frequência", get_args(Frequency), itf and itf.frequency, key + "frequency")
             description = st.text_area("O que trafega", itf.description if itf else "", key=key + "description")
-        submitted = st.form_submit_button("Salvar interface", type="primary", key=key + "save")
+        submitted = st.form_submit_button("Salvar alterações" if itf else "Cadastrar interface", type="primary", key=key + "save")
 
     if submitted:
         try:
@@ -213,6 +246,8 @@ def main() -> None:
         st.toast(saved)
 
     view = sidebar_filters(catalog)
+    if os.environ.get("APP_MAP_DESKTOP"):
+        quit_button()
     st.caption(f"{len(view.applications)} aplicações · {len(view.interfaces)} interfaces")
     map_, apps, interfaces = st.tabs(["Mapa", "Aplicações", "Interfaces"])
     with map_:

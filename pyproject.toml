@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "app-map"
-version = "0.1.0"
+version = "0.2.0"
 description = "Enterprise application map: JSON catalog of applications and interfaces with architecture graphs"
 readme = "README.md"
 license = "MIT"
@@ -16,6 +16,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+build = ["pyinstaller>=6.10"]
+
+[project.scripts]
+app-map = "app_map.launcher:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/app_map"]

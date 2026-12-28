@@ -23,7 +23,7 @@ def test_create_application(ui, tmp_path):
     field(ui.text_input, "Nome *").set_value("Nova App")
     field(ui.selectbox, "Grupo *").set_value("G")
     field(ui.selectbox, "Tipo *").set_value("API")
-    field(ui.button, "Salvar aplicação").click().run()
+    field(ui.button, "Cadastrar aplicação").click().run()
     assert not ui.exception and not ui.error
     assert storage.load(tmp_path).applications[-1].id == "nova-app"
 
@@ -32,7 +32,7 @@ def test_duplicate_application_is_refused(ui, tmp_path):
     field(ui.text_input, "Nome *").set_value("A")
     field(ui.selectbox, "Grupo *").set_value("G")
     field(ui.selectbox, "Tipo *").set_value("API")
-    field(ui.button, "Salvar aplicação").click().run()
+    field(ui.button, "Cadastrar aplicação").click().run()
     assert "duplicado" in ui.error[0].value
     assert len(storage.load(tmp_path).applications) == 2
 
@@ -40,7 +40,7 @@ def test_duplicate_application_is_refused(ui, tmp_path):
 def test_edit_application_keeps_id(ui, tmp_path):
     ui.selectbox(key="app_select").set_value("a").run()
     field(ui.text_input, "Nome *").set_value("Renomeada")
-    field(ui.button, "Salvar aplicação").click().run()
+    field(ui.button, "Salvar alterações").click().run()
     assert not ui.exception and not ui.error
     assert [(a.id, a.name) for a in storage.load(tmp_path).applications] == [("a", "Renomeada"), ("b", "b")]
 
@@ -60,7 +60,7 @@ def test_create_interface(ui, tmp_path):
     field(ui.selectbox, "Origem *").set_value("b")
     field(ui.selectbox, "Destino *").set_value("a")
     field(ui.selectbox, "Protocolo *").set_value("MQ")
-    field(ui.button, "Salvar interface").click().run()
+    field(ui.button, "Cadastrar interface").click().run()
     assert not ui.exception and not ui.error
     assert storage.load(tmp_path).interfaces[-1].id == "int-002"
 
@@ -74,3 +74,11 @@ def test_corrupted_data_shows_error(ui, tmp_path):
     (tmp_path / "applications.json").write_text("{oops", encoding="utf-8")
     ui.run()
     assert not ui.exception and "Não foi possível ler" in ui.error[0].value
+
+
+def test_edit_interface(ui, tmp_path):
+    ui.selectbox(key="itf_select").set_value("int-001").run()
+    field(ui.selectbox, "Protocolo *").set_value("SOAP")
+    field(ui.button, "Salvar alterações").click().run()
+    assert not ui.exception and not ui.error
+    assert [(i.id, i.protocol) for i in storage.load(tmp_path).interfaces] == [("int-001", "SOAP")]
