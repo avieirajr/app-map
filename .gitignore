@@ -24,3 +24,7 @@ data/*
 .idea/
 .vscode/
 .DS_Store
+
+# Saída do build da versão web
+/public/
+.vercel

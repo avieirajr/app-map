@@ -1,4 +1,4 @@
-"""Inicia o app-map e abre o navegador: comando `app-map` e aplicativo instalado."""
+"""Inicia o app-map e abre o navegador: comando `app-map` e aplicativo instalado. `app-map validate <pasta>` só confere os JSON."""
 
 import http.client
 import os
@@ -55,7 +55,28 @@ def open_when_ready() -> None:
         time.sleep(0.5)
 
 
+def validate(folder: Path) -> int:
+    from app_map import storage
+
+    # storage.load usaria os exemplos ou uma lista vazia no lugar de um arquivo ausente.
+    missing = [f"{name}.json" for name in storage.FILES if not (folder / f"{name}.json").is_file()]
+    if missing:
+        print(f"Arquivo não encontrado em {folder}: {', '.join(missing)}", file=sys.stderr)
+        return 1
+    try:
+        catalog = storage.load(folder)
+    except (ValueError, OSError) as error:
+        print(f"Catálogo inválido: {error}", file=sys.stderr)
+        return 1
+    print(f"Catálogo válido: {len(catalog.applications)} aplicações, {len(catalog.interfaces)} interfaces")
+    return 0
+
+
 def main() -> None:
+    if sys.argv[1:2] == ["validate"]:
+        if len(sys.argv) != 3:
+            sys.exit("Uso: app-map validate <pasta>")
+        sys.exit(validate(Path(sys.argv[2])))
     if is_running():
         webbrowser.open(URL)
         return

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Mapa de aplicações e interfaces direto no navegador. Os dados não saem da sua máquina.">
+<title>app-map</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Mapa de Aplicações</h1>
+    <p>Os dados ficam só neste navegador. Exporte o JSON para ter um backup.</p>
+  </div>
+  <div class="actions">
+    <button id="sample">Carregar exemplo</button>
+    <button id="import">Importar JSON</button>
+    <button id="export">Exportar JSON</button>
+    <input id="files" type="file" accept=".json,application/json" multiple hidden>
+  </div>
+</header>
+<div id="notice" role="status" hidden></div>
+<main>
+  <aside id="filters" aria-label="Filtros"></aside>
+  <section>
+    <nav>
+      <button data-tab="map">Mapa</button>
+      <button data-tab="applications">Aplicações</button>
+      <button data-tab="interfaces">Interfaces</button>
+      <span id="count"></span>
+    </nav>
+    <div id="map-tab">
+      <div id="map-bar">
+        <label>Cor por
+          <select id="color-by">
+            <option value="group">Grupo</option>
+            <option value="sla">SLA</option>
+            <option value="hosted">Hospedagem</option>
+          </select>
+        </label>
+        <ul id="legend"></ul>
+        <button id="export-html">Exportar HTML</button>
+      </div>
+      <div id="stage">
+        <iframe id="map" title="Mapa interativo"></iframe>
+        <div id="details" hidden></div>
+      </div>
+    </div>
+    <div id="list" hidden></div>
+    <div id="empty" hidden></div>
+  </section>
+</main>
+<dialog id="editor"></dialog>
+</body>
+</html>

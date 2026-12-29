@@ -99,7 +99,7 @@ function route(e, points) {
 // --- Desenho ---
 const groupLayer = el(map, "g"), edgeLayer = el(map, "g"), nodeLayer = el(map, "g");
 groups.forEach(g => {
-  const color = g.members[0].color;
+  const color = g.members[0].groupColor ?? g.members[0].color;
   g.el = el(groupLayer, "g", { class: "group" });
   g.rect = el(g.el, "rect", { rx: 14, fill: color, stroke: color });
   g.text = el(g.el, "text", { style: "fill:" + color }, g.name);
@@ -113,14 +113,14 @@ edges.forEach(e => {
 });
 nodes.forEach(n => {
   n.el = el(nodeLayer, "g", { class: "node" });
-  el(n.el, "rect", { class: "card", width: W, height: H, rx: 10 });
+  el(n.el, "rect", { class: "card", width: W, height: H, rx: 10, ...(n.groupColor && { style: `stroke:${n.color};stroke-width:2` }) });
   el(n.el, "rect", { x: 7, y: 12, width: 4, height: H - 24, rx: 2, fill: n.color });
   el(n.el, "text", { class: "name", x: 20, y: 24 }, clip(n.name, 22));
   el(n.el, "text", { class: "sla", x: W - 10, y: 23 }, n.sla);
   n.lines.forEach((line, i) => el(n.el, "text", { x: 20, y: 43 + i * 17 }, clip(line, 34)));
   const linked = edges.filter(e => e.source === n.id || e.target === n.id);
   hover(n.el, n.tooltip, linked, [n, ...linked.flatMap(e => [byId[e.source], byId[e.target]])]);
-  n.el.addEventListener("pointerdown", ev => { ev.stopPropagation(); drag(ev, n.el, (dx, dy) => { n.dx += dx; n.dy += dy; draw(); }); });
+  n.el.addEventListener("pointerdown", ev => { ev.stopPropagation(); drag(ev, n.el, (dx, dy) => { n.dx += dx; n.dy += dy; draw(); }, () => select("application", n.id)); });
 });
 
 function draw() {
@@ -168,17 +168,22 @@ function clearFocus() {
   map.querySelectorAll(".on").forEach(item => item.classList.remove("on"));
   tooltip.style.display = "none";
 }
-function drag(start, target, move) {
+// Avisa a página que contém o mapa (versão web); sem ela, a mensagem não tem efeito.
+const select = (kind, id) => parent.postMessage({ type: "app-map-select", kind, id }, "*");
+function drag(start, target, move, click) {
   if (start.button) return;
   dragging = true; clearFocus(); target.setPointerCapture(start.pointerId);
-  let { clientX, clientY } = start;
+  let { clientX, clientY } = start, moved = false;
   const onMove = ev => {
+    // Folga de 4 px: a mão treme um pouco ao clicar.
+    if (!moved && Math.hypot(ev.clientX - clientX, ev.clientY - clientY) < 4) return;
+    moved = true;
     const scale = map.getScreenCTM().a;
     move((ev.clientX - clientX) / scale, (ev.clientY - clientY) / scale);
     ({ clientX, clientY } = ev);
   };
   target.addEventListener("pointermove", onMove);
-  target.addEventListener("lostpointercapture", () => { dragging = false; target.removeEventListener("pointermove", onMove); }, { once: true });
+  target.addEventListener("lostpointercapture", () => { dragging = false; target.removeEventListener("pointermove", onMove); if (!moved) click(); }, { once: true });
 }
 
 let view;
@@ -193,7 +198,10 @@ function zoom(factor, clientX = innerWidth / 2, clientY = innerHeight / 2) {
   setView({ x: p.x - (p.x - view.x) * factor, y: p.y - (p.y - view.y) * factor, w: view.w * factor, h: view.h * factor });
 }
 map.addEventListener("wheel", ev => { ev.preventDefault(); zoom(Math.exp(ev.deltaY * .0012), ev.clientX, ev.clientY); }, { passive: false });
-map.addEventListener("pointerdown", ev => drag(ev, map, (dx, dy) => setView({ ...view, x: view.x - dx, y: view.y - dy })));
+map.addEventListener("pointerdown", ev => drag(ev, map, (dx, dy) => setView({ ...view, x: view.x - dx, y: view.y - dy }), () => {
+  const edge = edges.find(e => e.el.contains(ev.target));
+  select(edge ? "interface" : null, edge?.id);
+}));
 
 // --- Exportação ---
 function exportSvg() {
