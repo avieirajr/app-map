@@ -15,6 +15,8 @@ Há duas formas de uso, com os mesmos arquivos `applications.json` e `interfaces
 
 ### Versão web
 
+**Acesse: https://app-map-two.vercel.app**
+
 Funciona inteira no navegador, sem servidor nem banco de dados: o catálogo não é enviado a lugar nenhum.
 
 - **Carregar exemplo**, **Importar JSON** (selecione os dois arquivos juntos) e **Exportar JSON** (baixa os dois).
@@ -23,7 +25,7 @@ Funciona inteira no navegador, sem servidor nem banco de dados: o catálogo não
 
 > Os dados valem só para aquele navegador e somem se os dados do site forem limpos. **Exporte o JSON para ter backup ou compartilhar.**
 
-#### Publicar na Vercel
+#### Publicar sua própria cópia na Vercel
 
 1. Em [vercel.com/new](https://vercel.com/new), importe o repositório do GitHub.
 2. Mantenha o **Root Directory** na raiz (`./`) e não altere as opções de build: o `vercel.json` já as define.
@@ -144,6 +146,8 @@ There are two ways to use it, sharing the same `applications.json` and `interfac
 
 ### Web version
 
+**Open it: https://app-map-two.vercel.app** (UI in Portuguese)
+
 Runs entirely in the browser, with no server or database: the catalog is never sent anywhere.
 
 - **Carregar exemplo** (load sample), **Importar JSON** (select both files together) and **Exportar JSON** (downloads both).
@@ -152,7 +156,7 @@ Runs entirely in the browser, with no server or database: the catalog is never s
 
 > Data belongs to that browser only and is lost if site data is cleared. **Export the JSON to back up or share it.**
 
-#### Deploy to Vercel
+#### Deploy your own copy to Vercel
 
 1. At [vercel.com/new](https://vercel.com/new), import the GitHub repository.
 2. Keep **Root Directory** at the repository root (`./`) and leave the build options alone: `vercel.json` already sets them.
